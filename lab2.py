@@ -41,7 +41,8 @@ def task1_normal(mu: float = 2.0, gamma: float = 1.5) -> None:
 
     fig.suptitle(
         r"Задача 1а. Сходимость распределения выборочных средних"
-        "\n" fr"$X_i\sim N(\mu={mu},\,\gamma^2={gamma**2:.2f})$"
+        "\n" fr"$X_i\sim N(\mu={mu},\,\gamma^2={gamma**2:.2f})$, "
+        r"$S_n\sim N(\mu,\gamma^2/n)$"
     )
     fig.tight_layout()
     fig.savefig(OUTPUT_DIR / "task1a_average_distribution.png", dpi=200)
@@ -74,12 +75,14 @@ def task1_normal(mu: float = 2.0, gamma: float = 1.5) -> None:
                 linewidth=1.8, label=rf"$F_n^S(t), n={n}$")
 
     grid = np.linspace(mu - 4 * gamma, mu + 4 * gamma, 500)
-    ax.plot(grid, stats.norm.cdf(grid, loc=mu, scale=gamma),
+    ax.plot(grid, (grid >= mu).astype(float),
             color="black", linewidth=2.5, linestyle="--",
-            label="нормальное предельное распределение")
+            label=r"предельная ступенька $I(t\geq\mu)$")
     ax.set_xlabel("t")
     ax.set_ylabel(r"$F_n^S(t)$")
-    ax.set_title(r"Задача 1б. Эмпирические функции распределения средних")
+    ax.set_title(
+        r"Задача 1б. Эмпирические ФР средних и предельная ступенька"
+    )
     ax.grid(alpha=0.25)
     ax.legend()
     fig.tight_layout()
@@ -119,7 +122,7 @@ def task2_maximum(alpha: float = 1.0, beta: float = 1.0) -> None:
         samples = rng.exponential(scale=1 / alpha,
                                   size=(repetitions, n))
         maxima = samples.max(axis=1)
-        normalized = maxima - np.log(beta * n) / alpha
+        normalized = maxima - np.log(n / beta) / alpha
         grid = np.linspace(-3, 4, 500)
 
         ax.hist(normalized, bins=100, density=True, range=(-3, 4),
@@ -147,7 +150,7 @@ def task2_maximum(alpha: float = 1.0, beta: float = 1.0) -> None:
     n = 1000
     maxima = rng.exponential(scale=1 / alpha,
                              size=(repetitions, n)).max(axis=1)
-    normalized = maxima - np.log(beta * n) / alpha
+    normalized = maxima - np.log(n / beta) / alpha
     grid = np.linspace(-4, 4, 500)
     ax.plot(grid, empirical_cdf(normalized, grid),
             color="steelblue", linewidth=2,
@@ -167,18 +170,19 @@ def task2_maximum(alpha: float = 1.0, beta: float = 1.0) -> None:
     n_grid = np.array((10, 100, 1000, 10000))
     mean_errors = []
     for n in n_grid:
-        samples = rng.exponential(scale=1 / alpha,
-                                  size=(1000, n))
-        maxima = samples.max(axis=1)
-        normalized = maxima - np.log(beta * n) / alpha
-        theoretical_mean = np.euler_gamma / alpha
-        mean_errors.append(abs(normalized.mean() - theoretical_mean))
+        harmonic_number = sum(1.0 / k for k in range(1, n + 1))
+        exact_shift = (harmonic_number - np.log(n) - np.euler_gamma
+                       + np.log(beta)) / alpha
+        mean_errors.append(abs(exact_shift))
 
     ax.plot(n_grid, mean_errors, marker="o", linewidth=2)
     ax.set_xscale("log")
+    ax.set_yscale("log")
     ax.set_xlabel("n")
     ax.set_ylabel("абсолютная ошибка среднего")
-    ax.set_title("Задача 2б. Скорость стремления к предельному ожиданию")
+    ax.set_title(
+        "Задача 2б. Точное смещение от предельного ожидания"
+    )
     ax.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(OUTPUT_DIR / "task2b_mean_error.png", dpi=200)
