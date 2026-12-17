@@ -202,9 +202,6 @@ def main() -> None:
     task1_cauchy()
     task2_maximum()
 
-    print("Лабораторная 2 выполнена.")
-    print("Графики сохранены в папку output/")
-
 
 if __name__ == "__main__":
     main()
